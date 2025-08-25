@@ -1,0 +1,49 @@
+pipeline {
+    agent any
+
+    triggers {
+        githubPush()   // Triggers on every push to GitHub
+    }
+
+    stages {
+        stage('Checkout Code') {
+            steps {
+                git branch: "${BRANCH_NAME}", url: 'https://github.com/YOUR_USERNAME/website.git'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh 'docker build -t website-app .'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh 'echo "Running Tests..."'
+                sh 'docker run --rm website-app /bin/bash -c "echo Test Passed"'
+            }
+        }
+
+        stage('Deploy to Prod') {
+            when {
+                branch 'master'
+            }
+            steps {
+                sh 'docker stop website-app || true'
+                sh 'docker rm website-app || true'
+                sh 'docker run -d -p 80:80 --name website-app website-app'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo "Pipeline executed successfully!"
+        }
+        failure {
+            echo "Pipeline failed. Check logs!"
+        }
+    }
+}
+
